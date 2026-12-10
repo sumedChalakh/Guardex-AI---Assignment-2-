@@ -1,0 +1,108 @@
+# Configuration for Classical Computer Vision Fruit Detection (Task 2)
+# OpenCV HSV ranges: Hue [0, 179], Saturation [0, 255], Value [0, 255]
+
+preprocessing:
+  # Maximum width or height for processing; larger images are downscaled proportionally
+  max_dimension: 1280
+  # Odd kernel size for Gaussian blur (set 0 or 1 to disable)
+  gaussian_kernel_size: 5
+  gaussian_sigma: 0.0
+  # Brightness/contrast normalization on HSV Value channel: "auto", "always", or "off"
+  normalization_mode: "auto"
+  # Contrast threshold (V-channel std dev) below which "auto" normalization triggers
+  auto_contrast_std_threshold: 45.0
+  clahe_clip_limit: 1.8
+  clahe_tile_grid_size: [8, 8]
+
+segmentation:
+  apple:
+    # Red wraps around Hue=0/179 in OpenCV, so two intervals are required
+    red_low:
+      lower: [0, 75, 45]
+      upper: [9, 255, 255]
+    red_high:
+      lower: [166, 75, 45]
+      upper: [179, 255, 255]
+    # Optional natural variations for green and yellow apples
+    green_apple:
+      enabled: true
+      lower: [35, 55, 45]
+      upper: [85, 255, 255]
+    yellow_apple:
+      enabled: true
+      lower: [27, 70, 85]
+      upper: [34, 255, 255]
+
+  orange:
+    primary:
+      lower: [11, 95, 65]
+      upper: [26, 255, 255]
+
+  # Resolve pixels matched by both masks so apple and orange masks stay disjoint
+  resolve_mask_overlap: true
+
+  # Absorb small color blemishes/blushes enclosed inside the other fruit's mask
+  absorb_enclosed_islands: true
+  max_island_area_ratio: 0.015
+  island_surround_ratio: 0.55
+
+  # Fill small enclosed stem/highlight holes inside fruits without bridging inter-fruit gaps
+  fill_fruit_holes: true
+  max_hole_area_ratio: 0.003
+
+  morphology:
+    use_ellipse_kernel: true
+    open_kernel_size: 5
+    open_iterations: 1
+    close_kernel_size: 5
+    close_iterations: 1
+    # Remove connected components smaller than this area (in working-image pixels)
+    min_component_area: 200
+
+detection:
+  # Area bounds relative to resized working image area, plus absolute minimum
+  min_area: 400
+  min_area_ratio: 0.002
+  max_area_ratio: 0.45
+  # Shape plausibility filters
+  min_circularity: 0.42
+  min_aspect_ratio: 0.55
+  max_aspect_ratio: 1.85
+  min_solidity: 0.72
+  # IoU threshold to suppress duplicate detections between masks
+  cross_class_iou_threshold: 0.45
+
+watershed:
+  enabled: true
+  # Trigger watershed only on blobs that appear merged/touching
+  trigger_solidity_below: 0.86
+  trigger_aspect_ratio_outside: [0.72, 1.38]
+  trigger_area_multiplier: 1.65
+  # Distance transform peak thresholding relative to max distance inside ROI
+  distance_threshold_ratio: 0.45
+  min_peak_distance: 25
+  min_peak_separation_ratio: 0.85
+  dilate_iterations: 1
+  min_subregion_area: 350
+
+classification:
+  # Minimum fraction of contour pixels matching the winning class mask
+  min_mask_overlap: 0.35
+  # Minimum margin between Apple and Orange evidence; smaller gaps become Unknown
+  ambiguity_margin: 0.12
+  # Weights for heuristic matching score (sum = 1.0)
+  score_weights:
+    color_overlap: 0.45
+    circularity: 0.25
+    solidity: 0.15
+    color_separation: 0.15
+
+visualization:
+  # BGR colors for bounding boxes
+  colors:
+    Apple: [40, 40, 230]
+    Orange: [0, 140, 255]
+    Unknown: [170, 170, 170]
+  box_thickness: 2
+  font_scale: 0.50
+  show_banner: true
